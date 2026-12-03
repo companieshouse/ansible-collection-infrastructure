@@ -1,7 +1,16 @@
 ---
-linux_afd_install_s3_bucket: s3://shared-services.eu-west-2.resources.ch.gov.uk/pcplus/
+linux_afd_install_s3_bucket: shared-services.eu-west-2.resources.ch.gov.uk
+linux_afd_install_s3_prefix: pcplus
 linux_afd_install_file: afd_install.tar.gz
-linux_afd_install_dir: /opt/pcplus
-linux_afd_install_tmp: /tmp
-
 linux_afd_install_pcplus_license_file: pcplus.lic
+linux_afd_install_dir: /opt/pcplus
+linux_afd_install_data_dir: "{{ linux_afd_install_dir }}/data"
+linux_afd_install_tmp: /tmp
+linux_afd_install_lookup_binary: "{{ linux_afd_install_dir }}/bin_linux64/console/addresslookup"
+linux_afd_install_owner: root
+linux_afd_install_group: root
+linux_afd_install_packages:
+  - lynx
+linux_afd_install_data_quarter: ""
+linux_afd_install_test_postcode: ""
+linux_afd_install_afd_news_url: https://www.afd.co.uk/data-news/
