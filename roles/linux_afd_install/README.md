@@ -18,7 +18,7 @@ Requires the `amazon.aws` collection, `boto3` on the target host, and S3 read ac
 | `linux_afd_install_tmp` | `/tmp` | Download location |
 | `linux_afd_install_lookup_binary` | `{{ linux_afd_install_dir }}/bin_linux64/console/addresslookup` | Lookup binary |
 | `linux_afd_install_owner` / `_group` | `root` | File ownership |
-| `linux_afd_install_packages` | `[lynx]` | Required packages |
-| `linux_afd_install_data_quarter` | `""` | Quarter as `YYYY_Q`; empty uses the current quarter |
+| `linux_afd_install_packages` | `[lynx, python3-boto3]` | Required packages |
+| `linux_afd_install_data_quarter` | `""` | Quarter as `YYYY_Qn`; empty uses the current quarter |
 | `linux_afd_install_test_postcode` | `""` | Test postcode; empty fetches it from the AFD website (needs internet) |
 | `linux_afd_install_afd_news_url` | `https://www.afd.co.uk/data-news/` | Page the test postcode is fetched from |
