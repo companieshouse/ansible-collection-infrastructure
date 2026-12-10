@@ -41,7 +41,7 @@
 - name: Check AFD data exists for the quarter
   ansible.builtin.assert:
     that:
-      - linux_afd_install_data_files.s3_keys | length > 0
+      - linux_afd_install_data_files.s3_keys | reject('match', '.*/$') | list | length > 0
     fail_msg: "No AFD data found under {{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/"
 - name: Download AFD data files
   amazon.aws.s3_object:
@@ -71,10 +71,15 @@
       {{ linux_afd_install_test_postcode
          if linux_afd_install_test_postcode | length > 0
          else linux_afd_install_scraped_postcode.stdout | trim }}
+- name: Validate test postcode
+  ansible.builtin.assert:
+    that:
+      - linux_afd_install_postcode is match('^[A-Za-z0-9 ]{5,8}$')
+    fail_msg: "Invalid test postcode: '{{ linux_afd_install_postcode }}'"
 - name: Run test lookup
   ansible.builtin.shell: |
     set -o pipefail
-    {{ linux_afd_install_lookup_binary }} postcode="{{ linux_afd_install_postcode }}" | awk 'NR==7'
+    {{ linux_afd_install_lookup_binary }} postcode={{ linux_afd_install_postcode | quote }} | awk 'NR==7'
   args:
     executable: /bin/bash
   register: linux_afd_install_test_output
