@@ -24,7 +24,7 @@
     - name: Download AFD installer from S3
       ansible.builtin.command:
         cmd: >-
-          aws s3 cp --only-show-errors
+          {{ linux_afd_install_aws_cli }} s3 cp --only-show-errors
           s3://{{ linux_afd_install_s3_bucket }}/{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_file }}
           {{ linux_afd_install_tmp }}/{{ linux_afd_install_file }}
         creates: "{{ linux_afd_install_tmp }}/{{ linux_afd_install_file }}"
@@ -63,7 +63,9 @@
   block:
     - name: Check AFD data exists in S3 for the quarter
       ansible.builtin.command:
-        cmd: aws s3 ls s3://{{ linux_afd_install_s3_bucket }}/{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/
+        cmd: >-
+          {{ linux_afd_install_aws_cli }} s3 ls
+          s3://{{ linux_afd_install_s3_bucket }}/{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/
       register: linux_afd_install_s3_listing
       changed_when: false
       failed_when: linux_afd_install_s3_listing.rc != 0 or (linux_afd_install_s3_listing.stdout | trim | length == 0)
@@ -74,7 +76,7 @@
     - name: Download AFD data for the quarter
       ansible.builtin.command:
         cmd: >-
-          aws s3 cp --recursive --only-show-errors
+          {{ linux_afd_install_aws_cli }} s3 cp --recursive --only-show-errors
           s3://{{ linux_afd_install_s3_bucket }}/{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/
           {{ linux_afd_install_staging_dir }}/
       changed_when: true
@@ -109,7 +111,7 @@
 - name: Download pcplus licence from S3
   ansible.builtin.command:
     cmd: >-
-      aws s3 cp --only-show-errors
+      {{ linux_afd_install_aws_cli }} s3 cp --only-show-errors
       s3://{{ linux_afd_install_s3_bucket }}/{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_pcplus_license_file }}
       {{ linux_afd_install_dir }}/{{ linux_afd_install_pcplus_license_file }}
   changed_when: false

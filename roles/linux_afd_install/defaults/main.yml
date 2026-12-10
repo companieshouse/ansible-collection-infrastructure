@@ -17,3 +17,4 @@ linux_afd_install_packages:
 linux_afd_install_data_quarter: ""
 linux_afd_install_test_postcode: ""
 linux_afd_install_afd_news_url: https://www.afd.co.uk/data-news/
+linux_afd_install_aws_cli: /usr/local/bin/aws
