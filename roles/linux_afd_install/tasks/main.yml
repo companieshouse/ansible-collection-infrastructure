@@ -1,0 +1,92 @@
+---
+- name: Install required packages
+  ansible.builtin.package:
+    name: "{{ linux_afd_install_packages }}"
+    state: present
+- name: Create AFD install and data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ linux_afd_install_owner }}"
+    group: "{{ linux_afd_install_group }}"
+    mode: "0755"
+  loop:
+    - "{{ linux_afd_install_dir }}"
+    - "{{ linux_afd_install_data_dir }}"
+- name: Download AFD installer from S3
+  amazon.aws.s3_object:
+    mode: get
+    bucket: "{{ linux_afd_install_s3_bucket }}"
+    object: "{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_file }}"
+    dest: "{{ linux_afd_install_tmp }}/{{ linux_afd_install_file }}"
+- name: Extract AFD binaries
+  ansible.builtin.unarchive:
+    src: "{{ linux_afd_install_tmp }}/{{ linux_afd_install_file }}"
+    dest: "{{ linux_afd_install_dir }}"
+    remote_src: true
+    owner: "{{ linux_afd_install_owner }}"
+    group: "{{ linux_afd_install_group }}"
+- name: Set AFD data quarter
+  ansible.builtin.set_fact:
+    linux_afd_install_current_data: >-
+      {{ linux_afd_install_data_quarter
+         if linux_afd_install_data_quarter | length > 0
+         else ansible_facts['date_time']['year'] ~ '_Q' ~ (((ansible_facts['date_time']['month'] | int) - 1) // 3 + 1) }}
+- name: List AFD data files in S3
+  amazon.aws.s3_object:
+    mode: list
+    bucket: "{{ linux_afd_install_s3_bucket }}"
+    prefix: "{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/"
+  register: linux_afd_install_data_files
+- name: Check AFD data exists for the quarter
+  ansible.builtin.assert:
+    that:
+      - linux_afd_install_data_files.s3_keys | reject('match', '.*/$') | list | length > 0
+    fail_msg: "No AFD data found under {{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_current_data }}/"
+- name: Download AFD data files
+  amazon.aws.s3_object:
+    mode: get
+    bucket: "{{ linux_afd_install_s3_bucket }}"
+    object: "{{ item }}"
+    dest: "{{ linux_afd_install_data_dir }}/{{ item | basename }}"
+  loop: "{{ linux_afd_install_data_files.s3_keys | reject('match', '.*/$') | list }}"
+- name: Download pcplus licence
+  amazon.aws.s3_object:
+    mode: get
+    bucket: "{{ linux_afd_install_s3_bucket }}"
+    object: "{{ linux_afd_install_s3_prefix }}/{{ linux_afd_install_pcplus_license_file }}"
+    dest: "{{ linux_afd_install_data_dir }}/{{ linux_afd_install_pcplus_license_file }}"
+- name: Get current test postcode from AFD website
+  ansible.builtin.shell: |
+    set -o pipefail
+    lynx -dump -nolist {{ linux_afd_install_afd_news_url }} | grep -A 2 "(Q.$(date +%q.%y))" | tail -n 1
+  args:
+    executable: /bin/bash
+  register: linux_afd_install_scraped_postcode
+  changed_when: false
+  when: linux_afd_install_test_postcode | length == 0
+- name: Set test postcode
+  ansible.builtin.set_fact:
+    linux_afd_install_postcode: >-
+      {{ linux_afd_install_test_postcode
+         if linux_afd_install_test_postcode | length > 0
+         else linux_afd_install_scraped_postcode.stdout | trim }}
+- name: Validate test postcode
+  ansible.builtin.assert:
+    that:
+      - linux_afd_install_postcode is match('^[A-Za-z0-9 ]{5,8}$')
+    fail_msg: "Invalid test postcode: '{{ linux_afd_install_postcode }}'"
+- name: Run test lookup
+  ansible.builtin.shell: |
+    set -o pipefail
+    {{ linux_afd_install_lookup_binary }} postcode={{ linux_afd_install_postcode | quote }} | awk 'NR==7'
+  args:
+    executable: /bin/bash
+  register: linux_afd_install_test_output
+  changed_when: false
+- name: Confirm test lookup returned a result
+  ansible.builtin.assert:
+    that:
+      - linux_afd_install_test_output.stdout | trim | length > 0
+    fail_msg: "AFD test lookup for {{ linux_afd_install_postcode }} returned nothing"
+    success_msg: "AFD test lookup for {{ linux_afd_install_postcode }} succeeded: {{ linux_afd_install_test_output.stdout | trim }}"
